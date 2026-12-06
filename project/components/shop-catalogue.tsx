@@ -293,7 +293,7 @@ export function ShopCatalogue() {
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProducts.map(product => {
                 const imageIsUsable = isUsableImage(product.shop_image_url)
-                const canShowPrice = showPrices && product.selling_price !== null && product.price_status === "supplier_confirmed"
+                const canShowPrice = showPrices && product.selling_price !== null && product.price_status === "syo_confirmed"
                 return (
                   <article key={product.id} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-lg">
                     <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-secondary/50 p-5">
