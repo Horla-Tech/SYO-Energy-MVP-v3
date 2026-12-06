@@ -95,7 +95,6 @@ export function ShopCatalogue() {
         const base = supabaseUrl.replace(/\/+$/, "")
         const headers = {
           apikey: publishableKey,
-          Authorization: "Bearer " + publishableKey,
           Accept: "application/json",
         }
         const productParams = new URLSearchParams({
