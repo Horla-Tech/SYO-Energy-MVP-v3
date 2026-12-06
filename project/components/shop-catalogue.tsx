@@ -11,6 +11,12 @@ type StoreCategory = {
   parent_id: string | null
 }
 
+type PublicShopSettings = {
+  whatsapp_number: string | null
+  order_message_template: string | null
+  show_prices: boolean
+}
+
 type StoreProduct = {
   id: string
   category_id: string | null
@@ -47,7 +53,7 @@ function isUsableImage(value: string | null) {
   return !/blank\.gif|placeholder|transparent|spacer|no[-_]?image/i.test(value)
 }
 
-function whatsappUrl(product: StoreProduct) {
+function whatsappUrl(product: StoreProduct, whatsappNumber: string) {
   const lines = [
     "Hello SYO Energy Solutions, I am interested in this product:",
     (product.brand ? product.brand + " " : "") + product.product_name,
@@ -55,7 +61,7 @@ function whatsappUrl(product: StoreProduct) {
     product.sku ? "SKU: " + product.sku : "",
     "Please confirm the current price and availability."
   ].filter(Boolean)
-  return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(lines.join("\n"))
+  return "https://wa.me/" + whatsappNumber.replace(/\\D/g, "") + "?text=" + encodeURIComponent(lines.join("\n"))
 }
 
 function specificationEntries(specifications: StoreProduct["specifications"]) {
@@ -73,6 +79,8 @@ export function ShopCatalogue() {
   const [sort, setSort] = useState("name")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [whatsappNumber, setWhatsappNumber] = useState(WHATSAPP_NUMBER)
+  const [showPrices, setShowPrices] = useState(true)
 
   useEffect(() => {
     let active = true
@@ -107,21 +115,32 @@ export function ShopCatalogue() {
           select: "id,name,slug,description,parent_id",
           order: "name.asc",
         })
+        const settingsParams = new URLSearchParams({
+          select: "whatsapp_number,order_message_template,show_prices",
+          shop_enabled: "eq.true",
+          limit: "1",
+        })
 
         const responses = await Promise.all([
           fetch(base + "/rest/v1/products?" + productParams.toString(), { headers, cache: "no-store" }),
           fetch(base + "/rest/v1/product_categories?" + categoryParams.toString(), { headers, cache: "no-store" }),
+          fetch(base + "/rest/v1/shop_settings?" + settingsParams.toString(), { headers, cache: "no-store" }),
         ])
 
         if (!responses[0].ok) throw new Error("Product catalogue request failed (" + responses[0].status + ").")
         if (!responses[1].ok) throw new Error("Product categories request failed (" + responses[1].status + ").")
+        if (!responses[2].ok) throw new Error("Shop contact settings request failed (" + responses[2].status + ").")
 
         const productRows = await responses[0].json() as StoreProduct[]
         const categoryRows = await responses[1].json() as StoreCategory[]
+        const settingsRows = await responses[2].json() as PublicShopSettings[]
 
         if (active) {
           setProducts(Array.isArray(productRows) ? productRows : [])
           setCategories(Array.isArray(categoryRows) ? categoryRows : [])
+          const publicSettings = Array.isArray(settingsRows) ? settingsRows[0] : null
+          if (publicSettings?.whatsapp_number) setWhatsappNumber(publicSettings.whatsapp_number)
+          if (typeof publicSettings?.show_prices === "boolean") setShowPrices(publicSettings.show_prices)
         }
       } catch (caught) {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load the shop catalogue.")
@@ -159,7 +178,7 @@ export function ShopCatalogue() {
     return result
   }, [products, query, selectedCategory, sort])
 
-  const buyingAdviceUrl = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("Hello SYO Energy Solutions, I would like help choosing solar and backup power equipment.")
+  const buyingAdviceUrl = "https://wa.me/" + whatsappNumber.replace(/\\D/g, "") + "?text=" + encodeURIComponent("Hello SYO Energy Solutions, I would like help choosing solar and backup power equipment.")
 
   return (
     <main className="min-h-screen pt-16">
@@ -274,7 +293,7 @@ export function ShopCatalogue() {
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProducts.map(product => {
                 const imageIsUsable = isUsableImage(product.shop_image_url)
-                const canShowPrice = product.selling_price !== null && product.price_status === "supplier_confirmed"
+                const canShowPrice = showPrices && product.selling_price !== null && product.price_status === "supplier_confirmed"
                 return (
                   <article key={product.id} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-lg">
                     <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-secondary/50 p-5">
@@ -303,7 +322,7 @@ export function ShopCatalogue() {
                           <span className="text-right text-[11px] text-muted-foreground">Availability<br/>confirmed on request</span>
                         </div>
                         {product.allow_whatsapp_order ? (
-                          <a href={whatsappUrl(product)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
+                          <a href={whatsappUrl(product, whatsappNumber)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
                             <MessageCircle className="h-4 w-4"/> Enquire on WhatsApp
                           </a>
                         ) : (
