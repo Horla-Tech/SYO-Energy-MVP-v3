@@ -106,7 +106,6 @@ export function ShopCatalogue() {
         })
         const categoryParams = new URLSearchParams({
           select: "id,name,slug,description,parent_id",
-          is_active: "eq.true",
           order: "name.asc",
         })
 
