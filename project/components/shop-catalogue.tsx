@@ -61,7 +61,7 @@ function whatsappUrl(product: StoreProduct, whatsappNumber: string) {
     product.sku ? "SKU: " + product.sku : "",
     "Please confirm the current price and availability."
   ].filter(Boolean)
-  return "https://wa.me/" + whatsappNumber.replace(/\\D/g, "") + "?text=" + encodeURIComponent(lines.join("\n"))
+  return "https://wa.me/" + whatsappNumber.replace(/\D/g, "") + "?text=" + encodeURIComponent(lines.join("\n"))
 }
 
 function specificationEntries(specifications: StoreProduct["specifications"]) {
@@ -178,7 +178,7 @@ export function ShopCatalogue() {
     return result
   }, [products, query, selectedCategory, sort])
 
-  const buyingAdviceUrl = "https://wa.me/" + whatsappNumber.replace(/\\D/g, "") + "?text=" + encodeURIComponent("Hello SYO Energy Solutions, I would like help choosing solar and backup power equipment.")
+  const buyingAdviceUrl = "https://wa.me/" + whatsappNumber.replace(/\D/g, "") + "?text=" + encodeURIComponent("Hello SYO Energy Solutions, I would like help choosing solar and backup power equipment.")
 
   return (
     <main className="min-h-screen pt-16">
