@@ -11,6 +11,7 @@ const services = [
 const company = [
   { name: "About Us", href: "/about" },
   { name: "Our Work", href: "/gallery" },
+  { name: "Shop Equipment", href: "/shop" },
   { name: "Contact", href: "/contact" },
 ]
 
